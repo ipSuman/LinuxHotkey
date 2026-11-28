@@ -1,8 +1,8 @@
-LinuxHotkey v0.2
+LinuxHotkey v0.3
 
 Python-first automation for Ubuntu GNOME on Wayland.
 
-What's new in v0.2
+What's new in v0.3
 
 - "type_text(text)" — type text into the focused application with configurable delays.
 - "press("ENTER")" — press a key; "press("CTRL", "A")" presses a chord.
@@ -12,7 +12,13 @@ What's new in v0.2
 - "input_lock()" — group multiple keyboard, mouse, and clipboard operations into one atomic sequence.
 - "snippet(binding)" — register a shortcut-triggered text insertion function.
 - Improved "ydotool" handling and safer text input through stdin.
-- Installer can be run again to upgrade the engine without overwriting existing user scripts.
+- More reliable daemon lifecycle, duplicate-instance protection, and clean shutdown.
+- Improved IPC client/server communication and error handling.
+- GNOME shortcut registration preserves shortcuts belonging to other applications.
+- Script failures are logged and reported through desktop notifications.
+- MIME-aware clipboard backup and restoration, including image data.
+- Existing user scripts remain preserved during upgrades.
+- Both hotkey and snippet decorators remain supported.
 
 Install or upgrade
 
@@ -121,6 +127,7 @@ Function| Description
 "move_mouse(x, y, absolute=True)"| Move pointer to absolute screen coordinates
 "sleep(seconds)"| Delay the current script function
 "get_clipboard()" / "set_clipboard(text)"| Clipboard access using Wayland clipboard tools
+"get_clipboard_data()" / "set_clipboard_data(snapshot)"| MIME-aware clipboard data backup and restoration
 "input_lock()"| Context manager for atomic sequences of LinuxHotkey input operations
 
 Key names supported by "press()" include letters A–Z, digits 0–9, ENTER, ESC, TAB, SPACE, BACKSPACE, DELETE, INSERT, HOME, END, arrows, PAGEUP/PAGEDOWN, F1–F10, CTRL, ALT, SHIFT, SUPER, and common volume keys.

@@ -1,3 +1,4 @@
+import ast
 import json
 import shlex
 import subprocess
@@ -13,27 +14,52 @@ def gset(schema, key, value):
     subprocess.run(["gsettings", "set", schema, key, value], check=True)
 
 def register():
-    """Register current script shortcuts as GNOME custom keyboard shortcuts."""
-    existing = subprocess.check_output(["gsettings", "get", SCHEMA, "custom-keybindings"], text=True).strip()
-    try:
-        paths = json.loads(existing.replace("'", '"'))
-    except Exception:
-        # GVariant arrays are usually printed as ['path', ...].
-        paths = []
-        import re
-        paths = re.findall(r"'([^']+)'", existing)
-    paths = [p for p in paths if not p.startswith(ROOT)]
+    """Safely register LinuxHotkey shortcuts without disturbing others."""
+    raw = subprocess.check_output(
+        ["gsettings", "get", SCHEMA, "custom-keybindings"],
+        text=True
+    ).strip()
+    existing = ast.literal_eval(raw)
+
+    owned = []
+    for path in existing:
+        try:
+            raw_name = subprocess.check_output(
+                ["gsettings", "get", CHILD + ":" + path, "name"],
+                text=True
+            ).strip()
+            name = ast.literal_eval(raw_name)
+            if isinstance(name, str) and name.startswith("LinuxHotkey: "):
+                owned.append(path)
+        except Exception:
+            continue
+
+    paths = [path for path in existing if path not in owned]
+    used = set(existing)
     script = str(Path.home() / ".local" / "bin" / "linuxhotkey")
-    idx = 0
-    for name, item in api._REGISTRY.items():
-        path = ROOT + f"custom{idx}/"
-        idx += 1
-        paths.append(path)
+
+    for index, (name, item) in enumerate(api._REGISTRY.items()):
+        if index < len(owned):
+            path = owned[index]
+        else:
+            number = 0
+            while ROOT + f"custom{number}/" in used:
+                number += 1
+            path = ROOT + f"custom{number}/"
+            used.add(path)
+
+        if path not in paths:
+            paths.append(path)
+
         command = f"{shlex.quote(script)} trigger {shlex.quote(name)}"
+
         def gv_string(value):
-            return "'" + str(value).replace("\\\\", "\\\\\\\\").replace("'", "\\\\'") + "'"
-        gset(CHILD + ":" + path, "name", gv_string("LinuxHotkey: " + name))
-        gset(CHILD + ":" + path, "command", gv_string(command))
-        gset(CHILD + ":" + path, "binding", gv_string(item["binding"]))
-    gset(SCHEMA, "custom-keybindings", str(paths))
+            return json.dumps(str(value), ensure_ascii=False)
+
+        settings = CHILD + ":" + path
+        gset(settings, "name", gv_string("LinuxHotkey: " + name))
+        gset(settings, "command", gv_string(command))
+        gset(settings, "binding", gv_string(item["binding"]))
+
+    gset(SCHEMA, "custom-keybindings", json.dumps(paths))
     return len(api._REGISTRY)

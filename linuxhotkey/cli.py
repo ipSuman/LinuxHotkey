@@ -15,7 +15,14 @@ def main():
     t = sub.add_parser("trigger"); t.add_argument("name")
     args = p.parse_args()
     if args.cmd == "daemon":
-        serve()
+        try:
+            serve()
+        except KeyboardInterrupt:
+            print()
+            print("LinuxHotkey daemon stopped.")
+        except RuntimeError as exc:
+            print(f"LinuxHotkey: {exc}", file=sys.stderr)
+            return 1
     elif args.cmd == "trigger":
         try: request({"action": "trigger", "name": args.name})
         except Exception as e:
