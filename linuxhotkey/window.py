@@ -1,12 +1,9 @@
-"""Active-window information via the optional LinuxHotkey GNOME Shell extension."""
+"""Window metadata via the optional LinuxHotkey GNOME Shell extension."""
 import json
 
 
-def get_active_window():
-    """Return details for the focused window, or None when no window is focused.
-
-    Requires the optional LinuxHotkey Window Info GNOME Shell extension.
-    """
+def _call_extension(method):
+    """Call one metadata method on the session D-Bus extension."""
     try:
         import gi
         gi.require_version("Gio", "2.0")
@@ -28,13 +25,13 @@ def get_active_window():
             None,
         )
         result = proxy.call_sync(
-            "GetActiveWindow",
+            method,
             None,
             Gio.DBusCallFlags.NONE,
             3000,
             None,
         )
-        payload = result.unpack()[0]
+        return json.loads(result.unpack()[0])
     except Exception as exc:
         raise RuntimeError(
             "Cannot reach the LinuxHotkey Window Info extension. "
@@ -42,15 +39,11 @@ def get_active_window():
             "then try again."
         ) from exc
 
-    try:
-        window = json.loads(payload)
-    except (TypeError, json.JSONDecodeError) as exc:
-        raise RuntimeError("Window Info extension returned invalid data.") from exc
 
-    if window is None:
-        return None
-
+def _validate_window(window):
+    """Validate and return one window record from the extension."""
     expected = {
+        "id": str,
         "title": str,
         "app_id": str,
         "wm_class": str,
@@ -66,5 +59,26 @@ def get_active_window():
         for key, value_type in expected.items()
     ):
         raise RuntimeError("Window Info extension returned an unexpected data format.")
-
     return window
+
+
+def get_active_window():
+    """Return the focused window's metadata, or None if no window is focused.
+
+    Requires the optional LinuxHotkey Window Info GNOME Shell extension.
+    """
+    window = _call_extension("GetActiveWindow")
+    return None if window is None else _validate_window(window)
+
+
+def get_windows():
+    """Return metadata for all normal open windows across workspaces.
+
+    Each record includes an ID that is unique for that window's lifetime.
+    The ID can later target a specific window even when titles are duplicated.
+    Requires the optional GNOME Shell extension.
+    """
+    windows = _call_extension("GetWindows")
+    if not isinstance(windows, list):
+        raise RuntimeError("Window Info extension returned an unexpected data format.")
+    return [_validate_window(window) for window in windows]
