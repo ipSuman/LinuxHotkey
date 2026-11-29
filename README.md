@@ -130,6 +130,8 @@ Function| Description
 "get_clipboard_data()" / "set_clipboard_data(snapshot)"| MIME-aware clipboard data backup and restoration
 "input_lock()"| Context manager for atomic sequences of LinuxHotkey input operations
 "get_active_window()"| Return focused-window title, app ID, WM class, position, size, maximized and fullscreen state
+"if_app(*names)"| True when the focused app ID or WM class exactly matches any supplied name
+"if_window(...)"| True when the focused window matches all supplied title, app ID, WM class, maximized or fullscreen filters
 
 Key names supported by "press()" include letters A–Z, digits 0–9, ENTER, ESC, TAB, SPACE, BACKSPACE, DELETE, INSERT, HOME, END, arrows, PAGEUP/PAGEDOWN, F1–F10, CTRL, ALT, SHIFT, SUPER, and common volume keys.
 
@@ -157,6 +159,37 @@ if window:
     print("Fullscreen:", window["fullscreen"])
 
 The API returns None when no window is focused. The optional extension is currently designed for GNOME Shell 45–50. Window details are limited to metadata exposed by Mutter; app IDs may be empty for some XWayland applications.
+
+
+Window-based conditions (Stage 3)
+
+Use these helpers inside any hotkey or snippet function to run actions only when the expected application or window is focused:
+
+```python
+from linuxhotkey import hotkey, if_app, if_window, type_text
+
+@hotkey("<Control><Alt>t")
+def terminal_only():
+    if if_app("org.gnome.Terminal", "gnome-terminal-server"):
+        type_text("This shortcut ran in Terminal")
+
+@hotkey("<Control><Alt>f")
+def firefox_only():
+    # Firefox may have an empty app_id, so match its WM class.
+    if if_app("firefox_firefox"):
+        type_text("Hello from LinuxHotkey")
+
+@hotkey("<Control><Alt>e")
+def editor_window_only():
+    if if_window(title="Git_dev_01.txt", app_id="org.gnome.TextEditor"):
+        type_text("Text Editor condition matched")
+```
+
+`if_app(*names)` compares the supplied names case-insensitively and exactly against both `app_id` and `wm_class`. Pass multiple names when an application may expose different identifiers.
+
+`if_window()` combines every supplied filter: `title` is a case-insensitive substring, `app_id` and `wm_class` are case-insensitive exact matches, and `maximized` / `fullscreen` are Boolean state checks. All supplied filters must match. At least one filter is required.
+
+Both helpers query the currently focused window each time they are called. They return False if no window is focused. They require the optional Window Info GNOME Shell extension; extension or D-Bus errors are reported rather than silently treated as a non-match.
 
 Manage and troubleshoot
 
