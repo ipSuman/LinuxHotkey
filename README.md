@@ -237,6 +237,38 @@ if firefox:
 
 `find_window()` returns the first match or None. If several windows may match, use `find_windows()` to inspect all results. Title matching is a case-insensitive substring; app ID and WM class matching are case-insensitive exact matches. Multiple filters are combined with AND. Window action functions accept either the ID or the complete window record returned by these helpers.
 
+Conditional hotkeys and snippets (Stage 3)
+
+Pass a callable as the optional `when` argument to make LinuxHotkey run a function only when its condition is true. The condition is evaluated when the shortcut is triggered, before the function starts:
+
+```python
+from linuxhotkey import hotkey, if_app, if_window, type_text
+
+@hotkey("<Control><Alt>e", when=lambda: if_app("org.gnome.TextEditor"))
+def editor_only():
+    type_text("Hello from the Text Editor shortcut")
+
+@hotkey(
+    "<Control><Alt>f",
+    when=lambda: if_window(app_id="org.gnome.TextEditor", title="notes"),
+)
+def notes_only():
+    type_text("This is the notes window")
+
+# Snippets support the same optional condition.
+from linuxhotkey import snippet
+
+@snippet("<Control><Alt>m", when=lambda: if_app("org.gnome.Terminal"))
+def terminal_snippet():
+    type_text("Only inserted in Terminal")
+```
+
+- Omit `when` to retain the existing unconditional behavior.
+- The condition must be a callable, such as a `lambda` or named function, and should return True/False (truthy/falsy).
+- A false condition skips the function and records `SKIP <name>: condition did not match` in the LinuxHotkey log.
+- Errors raised while checking a condition are logged and reported with a desktop notification; the action is not run.
+- Conditions run at shortcut-trigger time, so they check the window that is focused when you press the shortcut.
+
 Window-based conditions (Stage 3)
 
 Use these helpers inside any hotkey or snippet function to run actions only when the expected application or window is focused:
