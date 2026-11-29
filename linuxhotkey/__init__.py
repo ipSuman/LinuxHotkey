@@ -1,7 +1,8 @@
 """LinuxHotkey: Python-first desktop automation for GNOME on Wayland."""
 
 from .window import (
-    get_active_window, get_windows, focus_window, minimize_window,
+    get_active_window, get_windows, find_window, find_windows,
+    focus_window, minimize_window,
     maximize_window, close_window,
 )
 from .conditions import if_app, if_window
@@ -17,6 +18,6 @@ __all__ = [
     "press", "key_down", "key_up", "click", "move_mouse",
     "sleep", "get_clipboard", "set_clipboard", "input_lock",
     "get_clipboard_data", "set_clipboard_data", "get_active_window",
-    "get_windows", "focus_window", "minimize_window", "maximize_window",
+    "get_windows", "find_window", "find_windows", "focus_window", "minimize_window", "maximize_window",
     "close_window", "if_app", "if_window",
 ]
