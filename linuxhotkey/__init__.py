@@ -1,5 +1,7 @@
 """LinuxHotkey: Python-first desktop automation for GNOME on Wayland."""
 
+from .window import get_active_window
+
 from .api import (
     hotkey, snippet, run, notify, type_text, press,
     key_down, key_up, click, move_mouse, sleep,
@@ -9,5 +11,5 @@ from .api import (
 __all__ = [
     "hotkey", "snippet", "run", "notify", "type_text",
     "press", "key_down", "key_up", "click", "move_mouse",
-    "sleep", "get_clipboard", "set_clipboard", "input_lock", "get_clipboard_data", "set_clipboard_data",
+    "sleep", "get_clipboard", "set_clipboard", "input_lock", "get_clipboard_data", "set_clipboard_data", "get_active_window",
 ]
