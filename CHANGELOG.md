@@ -5,6 +5,7 @@
 - Added `get_active_window()` Python API returning a stable window ID, title, application ID, WM class, geometry, maximized and fullscreen state.
 - Added `get_windows()` to list normal open windows across workspaces with per-window lifetime-unique IDs.
 - Added ID-targeted `focus_window()`, `minimize_window()`, `maximize_window()`, and `close_window()` APIs.
+- Added `find_window()` and `find_windows()` to select windows by title, app ID, WM class, and window state; window actions also accept returned window records.
 - Window actions fail safely when the target ID no longer exists; close sends a normal application close request and never force-terminates a process.
 - Added an explicit installer for the optional extension; it is not enabled automatically by the main installer.
 - Added `if_app(*names)` to match the focused app ID or WM class.
