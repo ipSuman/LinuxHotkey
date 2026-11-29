@@ -65,9 +65,11 @@ def _validate_window(window):
 
 
 def _window_action(method, window_id, maximized=None):
-    """Run an action against one exact, lifetime-unique window ID."""
+    """Run an action against a window ID or a record returned by find_window(s)."""
+    if isinstance(window_id, dict):
+        window_id = _validate_window(window_id)["id"]
     if isinstance(window_id, bool) or not isinstance(window_id, (str, int)):
-        raise TypeError("window_id must be a window ID returned by get_windows()")
+        raise TypeError("window_id must be an ID or window record returned by LinuxHotkey")
     window_id = str(window_id)
     if not window_id.isdigit():
         raise ValueError("window_id must be a numeric ID returned by get_windows()")
@@ -115,6 +117,63 @@ def get_windows():
     if not isinstance(windows, list):
         raise RuntimeError("Window Info extension returned an unexpected data format.")
     return [_validate_window(window) for window in windows]
+
+
+
+def find_windows(*, title=None, app_id=None, wm_class=None,
+                 maximized=None, fullscreen=None):
+    """Return all windows matching the supplied metadata filters.
+
+    Title is a case-insensitive substring. app_id and wm_class are
+    case-insensitive exact matches. Boolean state filters match exactly.
+    At least one filter is required. Results retain get_windows() order.
+    """
+    filters = {
+        "title": title,
+        "app_id": app_id,
+        "wm_class": wm_class,
+        "maximized": maximized,
+        "fullscreen": fullscreen,
+    }
+    if all(value is None for value in filters.values()):
+        raise ValueError("Supply at least one window filter")
+
+    for key in ("title", "app_id", "wm_class"):
+        value = filters[key]
+        if value is not None and (not isinstance(value, str) or not value):
+            raise TypeError(f"{key} must be a non-empty string")
+    for key in ("maximized", "fullscreen"):
+        value = filters[key]
+        if value is not None and type(value) is not bool:
+            raise TypeError(f"{key} must be True, False, or None")
+
+    matches = []
+    for window in get_windows():
+        if title is not None and title.casefold() not in window["title"].casefold():
+            continue
+        if app_id is not None and app_id.casefold() != window["app_id"].casefold():
+            continue
+        if wm_class is not None and wm_class.casefold() != window["wm_class"].casefold():
+            continue
+        if maximized is not None and window["maximized"] is not maximized:
+            continue
+        if fullscreen is not None and window["fullscreen"] is not fullscreen:
+            continue
+        matches.append(window)
+    return matches
+
+
+def find_window(*, title=None, app_id=None, wm_class=None,
+                maximized=None, fullscreen=None):
+    """Return the first matching window record, or None if there is no match.
+
+    If multiple windows match, use find_windows() to inspect all of them.
+    """
+    matches = find_windows(
+        title=title, app_id=app_id, wm_class=wm_class,
+        maximized=maximized, fullscreen=fullscreen,
+    )
+    return matches[0] if matches else None
 
 
 def focus_window(window_id):
