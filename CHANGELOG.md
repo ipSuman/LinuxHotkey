@@ -4,6 +4,8 @@
 - Added optional GNOME Shell extension exposing focused-window metadata over session D-Bus.
 - Added `get_active_window()` Python API returning a stable window ID, title, application ID, WM class, geometry, maximized and fullscreen state.
 - Added `get_windows()` to list normal open windows across workspaces with per-window lifetime-unique IDs.
+- Added ID-targeted `focus_window()`, `minimize_window()`, `maximize_window()`, and `close_window()` APIs.
+- Window actions fail safely when the target ID no longer exists; close sends a normal application close request and never force-terminates a process.
 - Added an explicit installer for the optional extension; it is not enabled automatically by the main installer.
 - Added `if_app(*names)` to match the focused app ID or WM class.
 - Added `if_window(...)` to condition hotkeys and scripts on window title, app ID, WM class, maximized and fullscreen state.
