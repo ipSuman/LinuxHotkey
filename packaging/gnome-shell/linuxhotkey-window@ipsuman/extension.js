@@ -1,4 +1,5 @@
 import Gio from 'gi://Gio';
+import Meta from 'gi://Meta';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const BUS_NAME = 'org.linuxhotkey.WindowInfo';
@@ -11,8 +12,30 @@ const DBUS_XML = `
     <method name="GetActiveWindow">
       <arg type="s" direction="out" name="window_json"/>
     </method>
+    <method name="GetWindows">
+      <arg type="s" direction="out" name="windows_json"/>
+    </method>
   </interface>
 </node>`;
+
+function describeWindow(window) {
+    const rect = window.get_frame_rect();
+    const appId = window.get_gtk_application_id() ?? '';
+    const wmClass = window.get_wm_class() ?? '';
+
+    return {
+        id: String(window.get_stable_sequence()),
+        title: window.get_title() ?? '',
+        app_id: appId,
+        wm_class: wmClass,
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+        maximized: window.get_maximized() !== 0,
+        fullscreen: window.is_fullscreen(),
+    };
+}
 
 export default class LinuxHotkeyWindowInfo extends Extension {
     enable() {
@@ -42,24 +65,11 @@ export default class LinuxHotkeyWindowInfo extends Extension {
 
     GetActiveWindow() {
         const window = global.display.focus_window;
-        if (!window)
-            return JSON.stringify(null);
+        return JSON.stringify(window ? describeWindow(window) : null);
+    }
 
-        const rect = window.get_frame_rect();
-        const appId = window.get_gtk_application_id() ?? '';
-        const wmClass = window.get_wm_class() ?? '';
-        const maximized = window.get_maximized() !== 0;
-
-        return JSON.stringify({
-            title: window.get_title() ?? '',
-            app_id: appId,
-            wm_class: wmClass,
-            x: rect.x,
-            y: rect.y,
-            width: rect.width,
-            height: rect.height,
-            maximized,
-            fullscreen: window.is_fullscreen(),
-        });
+    GetWindows() {
+        const windows = global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null);
+        return JSON.stringify(windows.map(describeWindow));
     }
 }
