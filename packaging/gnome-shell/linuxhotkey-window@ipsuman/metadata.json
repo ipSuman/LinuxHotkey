@@ -1,0 +1,7 @@
+{
+  "uuid": "linuxhotkey-window@ipsuman",
+  "name": "LinuxHotkey Window Info",
+  "description": "Provides focused-window information to the LinuxHotkey automation toolkit over the session D-Bus.",
+  "version": 1,
+  "shell-version": ["45", "46", "47", "48", "49", "50"]
+}
