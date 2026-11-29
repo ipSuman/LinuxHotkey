@@ -131,10 +131,11 @@ Function| Description
 "input_lock()"| Context manager for atomic sequences of LinuxHotkey input operations
 "get_active_window()"| Return focused-window ID, title, app ID, WM class, position, size, maximized and fullscreen state
 "get_windows()"| List normal open windows across workspaces, each with a lifetime-unique ID
-"focus_window(window_id)"| Focus the exact window identified by an ID from "get_windows()"
-"minimize_window(window_id)"| Minimize the exact window identified by its ID
-"maximize_window(window_id, maximized=True)"| Maximize or restore the exact window identified by its ID
-"close_window(window_id)"| Send a normal close request to the exact window; never force-terminates it
+"find_window(...)" / "find_windows(...)"| Find windows by title substring, exact app ID or WM class, and/or maximized/fullscreen state
+"focus_window(window_id)"| Focus a window by ID or by passing a window record returned by "find_window(s)"
+"minimize_window(window_id)"| Minimize a window by ID or matching window record
+"maximize_window(window_id, maximized=True)"| Maximize or restore a window by ID or matching window record
+"close_window(window_id)"| Send a normal close request to a window by ID or matching window record; never force-terminates it
 "if_app(*names)"| True when the focused app ID or WM class exactly matches any supplied name
 "if_window(...)"| True when the focused window matches all supplied title, app ID, WM class, maximized or fullscreen filters
 
@@ -209,6 +210,32 @@ maximize_window(window_id, False)      # Restore / unmaximize
 ```
 
 Each action returns True when the target window was found and the request was sent, or False if the ID no longer exists. For `close_window()`, True does not guarantee that the application accepted the close request or has exited. Actions require the optional extension to be installed and up to date. Use IDs from a fresh `get_windows()` call; do not store them for later sessions.
+
+Find windows by application or title instead of looking up IDs:
+
+```python
+from linuxhotkey import find_window, find_windows, focus_window, maximize_window
+
+# Find the first Files window by its exact application ID.
+files_window = find_window(app_id="org.gnome.Nautilus")
+if files_window:
+    focus_window(files_window)
+    maximize_window(files_window, False)  # Restore
+
+# Find every Text Editor window whose title contains "notes".
+editors = find_windows(app_id="org.gnome.TextEditor", title="notes")
+for window in editors:
+    print(window["id"], window["title"])
+
+# Firefox can also be matched by WM class if its app ID is unavailable.
+firefox = find_window(wm_class="firefox_firefox")
+if firefox:
+    focus_window(firefox)
+
+# You can still pass a numeric/string ID exactly as before.
+```
+
+`find_window()` returns the first match or None. If several windows may match, use `find_windows()` to inspect all results. Title matching is a case-insensitive substring; app ID and WM class matching are case-insensitive exact matches. Multiple filters are combined with AND. Window action functions accept either the ID or the complete window record returned by these helpers.
 
 Window-based conditions (Stage 3)
 
