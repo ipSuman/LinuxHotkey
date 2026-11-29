@@ -1,4 +1,4 @@
-LinuxHotkey v0.3
+LinuxHotkey — Stage 3 development (based on v0.3)
 
 Python-first automation for Ubuntu GNOME on Wayland.
 
@@ -129,10 +129,34 @@ Function| Description
 "get_clipboard()" / "set_clipboard(text)"| Clipboard access using Wayland clipboard tools
 "get_clipboard_data()" / "set_clipboard_data(snapshot)"| MIME-aware clipboard data backup and restoration
 "input_lock()"| Context manager for atomic sequences of LinuxHotkey input operations
+"get_active_window()"| Return focused-window title, app ID, WM class, position, size, maximized and fullscreen state
 
 Key names supported by "press()" include letters A–Z, digits 0–9, ENTER, ESC, TAB, SPACE, BACKSPACE, DELETE, INSERT, HOME, END, arrows, PAGEUP/PAGEDOWN, F1–F10, CTRL, ALT, SHIFT, SUPER, and common volume keys.
 
 "press()" sends a chord when multiple keys are passed. Use "type_text()" for arbitrary text.
+
+Window awareness (Stage 3)
+
+Install and enable the optional GNOME Shell extension from the source directory:
+
+chmod +x install-window-extension.sh
+./install-window-extension.sh
+
+The extension runs inside GNOME Shell and exposes only focused-window metadata over the user session D-Bus. It does not require root privileges. If GNOME does not activate it immediately, log out and back in.
+
+Use it from a Python script:
+
+from linuxhotkey import get_active_window
+
+window = get_active_window()
+if window:
+    print(window["title"])
+    print(window["app_id"], window["wm_class"])
+    print(window["x"], window["y"], window["width"], window["height"])
+    print("Maximized:", window["maximized"])
+    print("Fullscreen:", window["fullscreen"])
+
+The API returns None when no window is focused. The optional extension is currently designed for GNOME Shell 45–50. Window details are limited to metadata exposed by Mutter; app IDs may be empty for some XWayland applications.
 
 Manage and troubleshoot
 
@@ -147,7 +171,7 @@ Wayland limitations
 
 - GNOME owns global shortcut registration; LinuxHotkey does not globally snoop raw keystrokes.
 - Keyboard and mouse injection uses ydotool's virtual input device. It must be configured separately and works only where the desktop accepts synthetic input.
-- Pointer-position reading and arbitrary window introspection are not included in this milestone; Wayland intentionally restricts these capabilities.
+- Window awareness uses an optional GNOME Shell extension because Wayland does not provide unrestricted window introspection to ordinary applications. The extension reports only the focused window and does not capture keystrokes or window contents.
 - Automatic hotstring detection requires global input monitoring and is not supported by this architecture.
 - Never run user automation scripts with "sudo".
 
