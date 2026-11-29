@@ -1,5 +1,12 @@
 # LinuxHotkey Changelog
 
+## Stage 3 — Window Awareness (development)
+- Added optional GNOME Shell extension exposing focused-window metadata over session D-Bus.
+- Added `get_active_window()` Python API returning title, application ID, WM class, geometry, maximized and fullscreen state.
+- Added an explicit installer for the optional extension; it is not enabled automatically by the main installer.
+- Uses GNOME Shell's compositor-side window API instead of relying on unrestricted Wayland introspection.
+
+
 ## v0.3
 
 ### Reliability
