@@ -131,6 +131,10 @@ Function| Description
 "input_lock()"| Context manager for atomic sequences of LinuxHotkey input operations
 "get_active_window()"| Return focused-window ID, title, app ID, WM class, position, size, maximized and fullscreen state
 "get_windows()"| List normal open windows across workspaces, each with a lifetime-unique ID
+"focus_window(window_id)"| Focus the exact window identified by an ID from "get_windows()"
+"minimize_window(window_id)"| Minimize the exact window identified by its ID
+"maximize_window(window_id, maximized=True)"| Maximize or restore the exact window identified by its ID
+"close_window(window_id)"| Send a normal close request to the exact window; never force-terminates it
 "if_app(*names)"| True when the focused app ID or WM class exactly matches any supplied name
 "if_window(...)"| True when the focused window matches all supplied title, app ID, WM class, maximized or fullscreen filters
 
@@ -145,7 +149,7 @@ Install and enable the optional GNOME Shell extension from the source directory:
 chmod +x install-window-extension.sh
 ./install-window-extension.sh
 
-The extension runs inside GNOME Shell and exposes only focused-window metadata over the user session D-Bus. It does not require root privileges. If GNOME does not activate it immediately, log out and back in.
+The extension runs inside GNOME Shell and exposes window metadata and ID-targeted actions over the user session D-Bus. It does not require root privileges. If GNOME does not activate an updated extension immediately, log out and back in.
 
 Use it from a Python script:
 
@@ -177,6 +181,34 @@ for window in get_windows():
 
 The optional extension is currently designed for GNOME Shell 45–50. Window details are limited to metadata exposed by Mutter; app IDs may be empty for some XWayland applications.
 
+
+Window actions (Stage 3)
+
+
+Use window IDs to act on an exact window. IDs are lifetime-unique and become invalid after that window closes:
+
+```python
+from linuxhotkey import (
+    get_windows, focus_window, minimize_window,
+    maximize_window, close_window,
+)
+
+windows = get_windows()
+for window in windows:
+    print(window["id"], window["title"])
+
+# Use an ID printed above:
+window_id = windows[0]["id"]
+focus_window(window_id)
+minimize_window(window_id)
+maximize_window(window_id)             # Maximize
+maximize_window(window_id, False)      # Restore / unmaximize
+
+# This asks the application to close normally; it does not force-kill it.
+# close_window(window_id)
+```
+
+Each action returns True when the target window was found and the request was sent, or False if the ID no longer exists. For `close_window()`, True does not guarantee that the application accepted the close request or has exited. Actions require the optional extension to be installed and up to date. Use IDs from a fresh `get_windows()` call; do not store them for later sessions.
 
 Window-based conditions (Stage 3)
 
@@ -221,7 +253,7 @@ Wayland limitations
 
 - GNOME owns global shortcut registration; LinuxHotkey does not globally snoop raw keystrokes.
 - Keyboard and mouse injection uses ydotool's virtual input device. It must be configured separately and works only where the desktop accepts synthetic input.
-- Window awareness uses an optional GNOME Shell extension because Wayland does not provide unrestricted window introspection to ordinary applications. The extension reports only the focused window and does not capture keystrokes or window contents.
+- Window awareness and actions use an optional GNOME Shell extension because Wayland does not provide unrestricted window introspection to ordinary applications. Actions target a specific lifetime-unique window ID; close requests are sent normally and never force-terminate applications. The extension does not capture keystrokes or window contents.
 - Automatic hotstring detection requires global input monitoring and is not supported by this architecture.
 - Never run user automation scripts with "sudo".
 
