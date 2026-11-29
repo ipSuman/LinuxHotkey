@@ -129,7 +129,8 @@ Function| Description
 "get_clipboard()" / "set_clipboard(text)"| Clipboard access using Wayland clipboard tools
 "get_clipboard_data()" / "set_clipboard_data(snapshot)"| MIME-aware clipboard data backup and restoration
 "input_lock()"| Context manager for atomic sequences of LinuxHotkey input operations
-"get_active_window()"| Return focused-window title, app ID, WM class, position, size, maximized and fullscreen state
+"get_active_window()"| Return focused-window ID, title, app ID, WM class, position, size, maximized and fullscreen state
+"get_windows()"| List normal open windows across workspaces, each with a lifetime-unique ID
 "if_app(*names)"| True when the focused app ID or WM class exactly matches any supplied name
 "if_window(...)"| True when the focused window matches all supplied title, app ID, WM class, maximized or fullscreen filters
 
@@ -152,13 +153,29 @@ from linuxhotkey import get_active_window
 
 window = get_active_window()
 if window:
-    print(window["title"])
+    print(window["id"], window["title"])
     print(window["app_id"], window["wm_class"])
     print(window["x"], window["y"], window["width"], window["height"])
     print("Maximized:", window["maximized"])
     print("Fullscreen:", window["fullscreen"])
 
-The API returns None when no window is focused. The optional extension is currently designed for GNOME Shell 45–50. Window details are limited to metadata exposed by Mutter; app IDs may be empty for some XWayland applications.
+The API returns None when no window is focused. Each window has an ID that remains unique for that window's lifetime; it is suitable for targeting that exact window in later window-action APIs. IDs may change after a window closes and a new one opens.
+
+List all normal open windows across workspaces:
+
+```python
+from linuxhotkey import get_windows
+
+for window in get_windows():
+    print(
+        window["id"],
+        window["title"],
+        window["app_id"] or window["wm_class"],
+        window["x"], window["y"], window["width"], window["height"],
+    )
+```
+
+The optional extension is currently designed for GNOME Shell 45–50. Window details are limited to metadata exposed by Mutter; app IDs may be empty for some XWayland applications.
 
 
 Window-based conditions (Stage 3)
