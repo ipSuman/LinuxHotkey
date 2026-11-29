@@ -16,6 +16,8 @@ if ! command -v gnome-extensions >/dev/null 2>&1; then
     exit 1
 fi
 
+# Reload an already-enabled extension so updated D-Bus methods take effect.
+gnome-extensions disable "$UUID" >/dev/null 2>&1 || true
 mkdir -p "$DEST"
 cp "$SOURCE/metadata.json" "$SOURCE/extension.js" "$DEST/"
 gnome-extensions enable "$UUID"
