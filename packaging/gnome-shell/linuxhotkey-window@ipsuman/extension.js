@@ -4,7 +4,6 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const BUS_NAME = 'org.linuxhotkey.WindowInfo';
 const OBJECT_PATH = '/org/linuxhotkey/WindowInfo';
-const INTERFACE_NAME = 'org.linuxhotkey.WindowInfo';
 
 const DBUS_XML = `
 <node>
@@ -14,6 +13,23 @@ const DBUS_XML = `
     </method>
     <method name="GetWindows">
       <arg type="s" direction="out" name="windows_json"/>
+    </method>
+    <method name="FocusWindow">
+      <arg type="s" direction="in" name="window_id"/>
+      <arg type="b" direction="out" name="success"/>
+    </method>
+    <method name="MinimizeWindow">
+      <arg type="s" direction="in" name="window_id"/>
+      <arg type="b" direction="out" name="success"/>
+    </method>
+    <method name="MaximizeWindow">
+      <arg type="s" direction="in" name="window_id"/>
+      <arg type="b" direction="in" name="maximized"/>
+      <arg type="b" direction="out" name="success"/>
+    </method>
+    <method name="CloseWindow">
+      <arg type="s" direction="in" name="window_id"/>
+      <arg type="b" direction="out" name="success"/>
     </method>
   </interface>
 </node>`;
@@ -35,6 +51,16 @@ function describeWindow(window) {
         maximized: window.get_maximized() !== 0,
         fullscreen: window.is_fullscreen(),
     };
+}
+
+function findWindowById(windowId) {
+    if (typeof windowId !== 'string' || !/^\\d+$/.test(windowId))
+        return null;
+
+    const windows = global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null);
+    return windows.find(window =>
+        String(window.get_stable_sequence()) === windowId
+    ) ?? null;
 }
 
 export default class LinuxHotkeyWindowInfo extends Extension {
@@ -71,5 +97,46 @@ export default class LinuxHotkeyWindowInfo extends Extension {
     GetWindows() {
         const windows = global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null);
         return JSON.stringify(windows.map(describeWindow));
+    }
+
+    FocusWindow(windowId) {
+        const window = findWindowById(windowId);
+        if (!window)
+            return false;
+
+        window.activate(global.get_current_time());
+        return true;
+    }
+
+    MinimizeWindow(windowId) {
+        const window = findWindowById(windowId);
+        if (!window)
+            return false;
+
+        window.minimize();
+        return true;
+    }
+
+    MaximizeWindow(windowId, maximized) {
+        const window = findWindowById(windowId);
+        if (!window)
+            return false;
+
+        if (maximized)
+            window.maximize(Meta.MaximizeFlags.BOTH);
+        else
+            window.unmaximize(Meta.MaximizeFlags.BOTH);
+
+        return true;
+    }
+
+    CloseWindow(windowId) {
+        const window = findWindowById(windowId);
+        if (!window)
+            return false;
+
+        // Ask the application to close normally; never force-terminate it.
+        window.delete(global.get_current_time());
+        return true;
     }
 }
