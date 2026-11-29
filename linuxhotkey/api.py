@@ -41,18 +41,30 @@ _KEYCODES = {
 }
 
 
-def hotkey(binding):
-    """Register a function. Example: @hotkey('<Control><Alt>t')."""
+def hotkey(binding, *, when=None):
+    """Register a function, optionally gated by a focused-window condition.
+
+    Example: @hotkey("<Control><Alt>e", when=lambda: if_app("org.gnome.TextEditor"))
+    The condition is evaluated when the shortcut is triggered.
+    """
+    if when is not None and not callable(when):
+        raise TypeError("when must be a callable returning a truthy or falsy value")
+
     def decorate(func):
         if func.__name__ in _REGISTRY:
             raise ValueError(f"Duplicate hotkey function name: {func.__name__}")
-        _REGISTRY[func.__name__] = {"binding": binding, "function": func}
+        _REGISTRY[func.__name__] = {
+            "binding": binding,
+            "function": func,
+            "when": when,
+        }
         return func
     return decorate
 
-def snippet(binding):
-    """Register a text snippet or other action to run from a keyboard shortcut."""
-    return hotkey(binding)
+
+def snippet(binding, *, when=None):
+    """Register a shortcut-triggered snippet, optionally gated by a condition."""
+    return hotkey(binding, when=when)
 
 def run(command, *, wait=False, check=False, cwd=None, env=None):
     """Run a command. Pass a list for safer argument handling."""
