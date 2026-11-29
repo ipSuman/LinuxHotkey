@@ -10,6 +10,7 @@
 - Added an explicit installer for the optional extension; it is not enabled automatically by the main installer.
 - Added `if_app(*names)` to match the focused app ID or WM class.
 - Added `if_window(...)` to condition hotkeys and scripts on window title, app ID, WM class, maximized and fullscreen state.
+- Added optional `when=` callable guards to `@hotkey()` and `@snippet()`; conditions are checked at trigger time and false matches are skipped safely.
 - Uses GNOME Shell's compositor-side window API instead of relying on unrestricted Wayland introspection.
 
 
