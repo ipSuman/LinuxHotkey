@@ -51,7 +51,7 @@ def execute(name):
             return
     except Exception as exc:
         details = traceback.format_exc()
-        log(f"ERROR evaluating condition for {name}: {exc}\\n{details}")
+        log(f"ERROR evaluating condition for {name}: {exc}\n{details}")
         try:
             api.notify("LinuxHotkey condition error", f"{name}: {exc}")
         except Exception as notify_exc:
