@@ -54,7 +54,7 @@ function describeWindow(window) {
 }
 
 function findWindowById(windowId) {
-    if (typeof windowId !== 'string' || !/^\\d+$/.test(windowId))
+    if (typeof windowId !== 'string' || windowId.length === 0 || ![...windowId].every(char => char >= '0' && char <= '9'))
         return null;
 
     const windows = global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null);
