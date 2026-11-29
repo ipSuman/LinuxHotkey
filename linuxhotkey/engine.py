@@ -44,6 +44,20 @@ def execute(name):
         log(f"Unknown hotkey function: {name}")
         return
 
+    try:
+        condition = item.get("when")
+        if condition is not None and not condition():
+            log(f"SKIP {name}: condition did not match")
+            return
+    except Exception as exc:
+        details = traceback.format_exc()
+        log(f"ERROR evaluating condition for {name}: {exc}\\n{details}")
+        try:
+            api.notify("LinuxHotkey condition error", f"{name}: {exc}")
+        except Exception as notify_exc:
+            log(f"NOTIFICATION ERROR for {name} condition: {notify_exc}")
+        return
+
     with _RUN_GUARD:
         now = time.monotonic()
         last = _LAST_RUN.get(name, 0.0)
